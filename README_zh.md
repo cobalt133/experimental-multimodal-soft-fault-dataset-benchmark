@@ -1,6 +1,8 @@
 # 实验多模态软故障数据与基准
 
-主入口为 data/structured_features_3355.csv：3355条、五类、32个明确输入特征。2224条低BER子集独立提供。Normal的WSS名义带宽为75 GHz，70/65/60/55 GHz为带宽收窄；中心偏移单独分类。低BER按有效记录的双偏振平均BER<0.024筛选，不等于真实FEC译码结果。
+主入口为 data/structured_features_3355.csv：3355条、五类、32个明确输入特征。2224条低BER子集独立提供。[Normal](data_dictionary/normal_references.md) 包含 WSS 全开的 682 条记录和居中 75 GHz 通带下的 120 条参考记录；70/65/60/55 GHz 为带宽收窄，中心偏移单独分类。低BER按有效记录的双偏振平均BER<0.024筛选，不等于真实FEC译码结果。
+
+[二分类连续分数](predictions/binary_fault_scores.csv)包含两个数据集、五项任务的 12,587 条折外预测，详见[复现说明](docs/REFERENCE_CHECKS.md)。若无法预览 PDF，可[直接下载附加材料](https://raw.githubusercontent.com/cobalt133/experimental-multimodal-soft-fault-dataset-benchmark/main/docs/Additional_Material.pdf)。
 
 data_dictionary定义标签、配置、特征、数组和QoT；data提供派生数据；splits保存每个实验的训练/测试成员；predictions和metrics保存结果；src包含模型、核验和绘图；scripts提供入口；figures保存PDF；reproduction保存复现输出。包内不含原始示波器文件或私有DSP代码。
 

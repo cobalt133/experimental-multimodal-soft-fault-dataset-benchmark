@@ -1,6 +1,6 @@
 """Manuscript signal portraits from released derived arrays and tables."""
 from pathlib import Path
-import argparse
+import argparse, io, subprocess, sys
 import h5py
 import numpy as np
 import pandas as pd
@@ -30,7 +30,12 @@ freq=pd.read_csv(ROOT/'data_dictionary/psd_frequency_axis.csv').frequency_center
 def save(fig,name):
  for ext in ['pdf','png']:fig.savefig(args.output/f'{name}.{ext}',dpi=320,facecolor='white')
  plt.close(fig)
-with h5py.File(args.tensor) as h:
+tensor=args.tensor
+if not tensor.exists():
+ parts=sorted(tensor.parent.glob(tensor.name+'.part-*'))
+ if not parts:raise FileNotFoundError(tensor)
+ tensor=io.BytesIO(b''.join(p.read_bytes() for p in parts))
+with h5py.File(tensor) as h:
  ids=[s.decode() if isinstance(s,bytes) else str(s) for s in h['sample_id'][:]];lookup={s:i for i,s in enumerate(ids)}
  picked=d[d.modulation.eq('16QAM')&d.distance_km.eq(640)&d.launch_power_dbm.eq(1)].sort_values('sample_id').groupby('diagnosis_label').first().reindex(CL)
  fig,axs=plt.subplots(5,3,figsize=(7.1,5.8))
@@ -49,18 +54,9 @@ with h5py.File(args.tensor) as h:
    if i==4:ax.set_xlabel('Frequency (GHz)' if j==2 else 'Array index')
    ax.grid()
  fig.subplots_adjust(left=.145,right=.985,bottom=.085,top=.88,wspace=.38,hspace=.40);save(fig,'representative_modalities')
- cells=d.groupby(['distance_km','modulation','launch_power_dbm']).diagnosis_label.nunique()
- common=set(cells[cells.eq(5)].index)
- support=d.apply(lambda r:(r.distance_km,r.modulation,r.launch_power_dbm) in common,axis=1)
- fig,axs=plt.subplots(1,3,figsize=(7.1,2.65),sharey=True)
- for i,c in enumerate(CL):
-  ix=sorted(lookup[s] for s in d.loc[support&d.diagnosis_label.eq(c),'sample_id']);a=h['psd_seq'][ix]
-  for j,ax in enumerate(axs):ax.plot(freq,a[:,j].mean(0),color=COL[i],ls=['-','--',':','-.',(0,(3,1,1,1))][i],label=N[i],lw=1.2)
- for j,ax in enumerate(axs):
-  ax.set(title=['(a) X polarization','(b) Y polarization','(c) Coherent mixture'][j],xlabel='Frequency (GHz)',xlim=(-128,128),xticks=[-100,-50,0,50,100]);ax.grid()
- axs[0].set_ylabel('Digital log-spectrum (dB)')
- fig.legend(*axs[0].get_legend_handles_labels(),ncol=5,loc='upper center',bbox_to_anchor=(.53,1),columnspacing=1.05,handlelength=2)
- fig.subplots_adjust(left=.10,right=.99,bottom=.22,top=.73,wspace=.18);save(fig,'psd_class_curves')
+del tensor
+subprocess.run([sys.executable, str(Path(__file__).with_name("plot_reference_spectra.py")),
+                str(ROOT), str(args.output), str(args.tensor)], check=True)
 fig,axs=plt.subplots(2,3,figsize=(7.1,4.25))
 keys=['power_total_db','kurt_i1','corr_amp_xy','amp_std_x','psd_centroid_norm','psd_ripple_std_db']
 titles=['Total digital power (dB)','$I_X$ kurtosis','X–Y intensity correlation','X-intensity standard deviation','Spectral centroid ($f/F_s$)','Full-grid log-power spread (dB)']

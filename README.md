@@ -2,6 +2,10 @@
 
 Start with `data/structured_features_3355.csv` (3355 captures, five diagnosis labels, 32 explicit model inputs). `structured_features_2224_low_ber.csv` is the capture-level low-BER subset. Do not infer model inputs by selecting all numeric metadata columns.
 
+The Normal class includes 682 captures with the wavelength-selective switch fully open and 120 with a centered 75 GHz passband. See [Normal references](data_dictionary/normal_references.md) for the two settings and their matched comparisons.
+
+The [binary score file](predictions/binary_fault_scores.csv) provides 12,587 out-of-fold predictions across five tasks and two cohorts. See [reproduction instructions](docs/REFERENCE_CHECKS.md) for the scores and reference analyses. If the PDF preview fails, [download Additional Material directly](https://raw.githubusercontent.com/cobalt133/experimental-multimodal-soft-fault-dataset-benchmark/main/docs/Additional_Material.pdf).
+
 ## Contents
 
 - `data_dictionary/`: labels, capture/configuration identifiers, operating conditions, QoT eligibility, feature definitions and array shapes. `feature_dictionary.csv` gives per-column inputs, formulas, units, and model inclusion; `feature_definitions.md` explains shared normalization and numerical rules. `spectral_definitions.json` provides the spectral calculation in machine-readable form. The 32 model inputs retain their published values.

@@ -1,6 +1,6 @@
 # QoT and labels
 
-The 3355-capture primary cohort has five commanded-setting diagnosis labels. Normal includes nominal 75-GHz WSS filtering; bandwidth narrowing uses 70, 65, 60 and 55 GHz. Center-frequency offset is a separate label.
+The 3355-capture primary cohort has five commanded-setting diagnosis labels. [Normal](normal_references.md) includes the fully open WSS and the centered 75-GHz reference; bandwidth narrowing uses 70, 65, 60 and 55 GHz. Center-frequency offset is a separate label.
 
 The 2224-capture low-BER cohort requires accepted offline QoT annotation and (BER_X+BER_Y)/2 < 0.024. The 0.024 value is a reference pre-FEC threshold associated with 20% overhead SD-FEC, not measured post-FEC performance. QoT acceptance requires successful processing, finite BER/EVM per polarization and their means, and BER_X<0.45 and BER_Y<0.45. Of 3355 captures, 2693 pass; 94 have unsuccessful processing and 568 fail the polarization-BER check. Missing/unaccepted QoT does not remove finite waveform features from full-cohort classification.
 
