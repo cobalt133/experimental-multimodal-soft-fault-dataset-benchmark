@@ -4,6 +4,12 @@ The primary benchmark retains the same captures, labels, inputs and folds. See [
 
 The [binary score file](../predictions/binary_fault_scores.csv) contains 12,587 held-out decisions. The combination of cohort, task, sample ID and fold identifies a decision. Each score is the model output for the fault class. Compute ROC curves separately for each task and cohort. Repeated task membership does not represent additional samples.
 
+## Missing launch power
+
+The only unrecorded launch power belongs to `sample_000004` (Normal, 16QAM, 1280 km). It has a separate configuration ID and remains in both grouped cohorts and the date comparison. Neither the training nor test rows of the launch-power holdout include it. The metadata-only control encodes missing power as −99; this code is not an optical power. The 32 signal descriptors exclude launch-power metadata.
+
+Run `python scripts/check_missing_power.py` to compare (i) all original predictions, (ii) scoring without this record, and (iii) removing it before refitting with the same remaining folds. For (ii) and (iii) the pooled five-class macro-F1 values are 0.8421 and 0.8332 on the primary set, 0.8175 and 0.8249 on the low-BER subset. These are sensitivity checks, not replacement predictions.
+
 ## Reproduce the checks from the repository root
 
 Use the project requirements, including LightGBM 4.6.0. The scripts accept the original tensor shards or a reconstructed tensor.

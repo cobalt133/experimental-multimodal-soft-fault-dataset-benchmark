@@ -2,8 +2,8 @@ path,size_bytes
 .gitignore,62
 CITATION.cff,582
 LICENSE,364
-README.md,4295
-README_zh.md,2681
+README.md,6074
+README_zh.md,3989
 data/multimodal_index.csv,227998
 data/qot_annotations_3355.csv,550830
 data/representative_constellations.json,6462
@@ -24,8 +24,8 @@ data_dictionary/normal_references.md,1411
 data_dictionary/psd_frequency_axis.csv,31072
 data_dictionary/qot_definition.md,2141
 data_dictionary/spectral_definitions.json,3612
-docs/Additional_Material.pdf,51033069
-docs/REFERENCE_CHECKS.md,2413
+docs/Additional_Material.pdf,50651451
+docs/REFERENCE_CHECKS.md,3235
 figures/main/01_baselines.pdf,29933
 figures/main/02_confusions.pdf,40671
 figures/main/03_condition_transfer.pdf,35045
@@ -35,7 +35,7 @@ figures/main/constellation_all_17_compact.pdf,2356454
 figures/main/exact_cell_holdout.pdf,30255
 figures/main/feature_label_correlations.pdf,88841
 figures/main/magnitude_comparison.pdf,37295
-figures/main/platform_updated.pdf,645086
+figures/main/platform_updated.pdf,669903
 figures/main/psd_class_curves.pdf,103829
 figures/main/qot_ber_overview.pdf,59566
 figures/main/representation_comparison.pdf,33476
@@ -376,6 +376,8 @@ reproduction/reruns/low_ber/baseline_random_forest/predictions.csv,75600
 reproduction/severity_support_and_intervals.csv,10555
 reproduction/verification_metrics.csv,7594
 requirements.txt,93
+scripts/check_benchmark.py,2485
+scripts/check_missing_power.py,2367
 scripts/plot_results.py,237
 scripts/quick_start.py,151
 scripts/rebuild_tensor_shard.py,427
