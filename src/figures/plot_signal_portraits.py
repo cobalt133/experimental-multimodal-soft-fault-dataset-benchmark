@@ -12,7 +12,7 @@ from matplotlib.lines import Line2D
 ROOT=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser()
 parser.add_argument('--tensor',type=Path,default=ROOT/'data/tensors/shard.h5')
-parser.add_argument('--output',type=Path,default=ROOT/'reproduction/figures')
+parser.add_argument('--output',type=Path,default=ROOT/'reproduction/reruns/figures')
 args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=True)
 CL=['normal','attenuation','edfa','wss_offset','wss_bandwidth']
 N=['Normal','VOA','EDFA','WSS offset','WSS bandwidth']

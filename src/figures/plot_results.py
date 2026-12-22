@@ -7,7 +7,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from scipy.ndimage import gaussian_filter
 ROOT=Path(__file__).resolve().parents[2]
-OUT=ROOT/'reproduction/figures';OUT.mkdir(parents=True,exist_ok=True)
+OUT=ROOT/'reproduction/reruns/figures';OUT.mkdir(parents=True,exist_ok=True)
 plt.rcParams.update({'font.family':'serif','font.serif':['Times New Roman','DejaVu Serif'],'font.size':11,'axes.labelsize':11,'axes.titlesize':11,'legend.fontsize':10,'pdf.fonttype':42,'xtick.direction':'in','ytick.direction':'in','xtick.top':True,'ytick.right':True,'legend.frameon':False})
 COL=['#697A76','#BA7D7A','#B59A6D','#648BA6','#79A790']
 CL=['normal','attenuation','edfa','wss_offset','wss_bandwidth'];DISPLAY=['Normal','VOA','EDFA','WSS offset','WSS bandwidth']

@@ -10,7 +10,11 @@ data_dictionary定义标签、配置、特征、数组和QoT；data提供派生�
 
 figures/main保存正文实际使用的图，figures/supplementary保存单独的附加图。[附加材料](docs/Additional_Material.pdf) 汇集分类与迁移结果、逐工况BER，以及按全部299个基准配置索引的代表星座图；目录和配置索引可跳转至相应页面。对应数值结果及绘图代码位于上述各目录。
 
-采集日期分组压力测试同时改变日期与入纤功率：990条组中989条为5 dBm、1条功率未记录；2365条组中1214条为1 dBm、1151条为3 dBm。因此该测试不能隔离日期效应，也不代表独立采集会话间的迁移。固定成员和预测保留在acquisition_day_proxy目录。
+## 标签与参考设置
+
+重训时从[采集索引](data_dictionary/capture_index.csv)读取 `diagnosis_label`，不读取已发布的预测。二分类按各任务的固定成员取样，将其中的非 Normal 标签合并为 `fault`。仅 `full/sensitivity_70_normal` 对照实验将 120 条 70 GHz 记录改作 Normal，合并了 12 对配置组（299 组变为 287 组）。该实验使用独立的组号和划分，主基准仍将 70 GHz 视为带宽收窄。
+
+[按配置汇总的 QoT 表](metrics/qot_configuration_summary.csv)以 `g_config` 为单位，其中 12 个 Normal 组合并了两种参考。汇总表中的空白带宽不代表该组全部为 WSS 全开。需区分两种参考时，请回到采集索引，先筛选 Normal，再按带宽字段区分全开（空白）和居中 75 GHz。入纤功率与采集日期的分组关系见[复现说明](docs/REFERENCE_CHECKS.md#launch-power-and-acquisition-date)。
 
 ## 复算与新模型比较
 
@@ -20,4 +24,12 @@ figures/main保存正文实际使用的图，figures/supplementary保存单独�
 4. 二分类按队列和任务分别读取故障分数。报告工作点为 0.5；实际阈值应在训练或验证数据上选择。sample_000004 未记录入纤功率，保留在分组评价中，不参加功率留出；运行 `python scripts/check_missing_power.py` 可比较仅排除计分和移除后重训的结果。
 5. 随机化 PCA 在不同数值环境中重训可能有少量预测差异，精确复算以公开折外预测为准。
 
-安装 requirements.txt 后，在仓库根目录依次运行 scripts/quick_start.py、scripts/run_baselines.py、scripts/run_targeted_analysis.py 和 scripts/plot_results.py。可用参数见英文README。重新运行的结果进入 reproduction/reruns，不覆盖已报告预测。特征输入仅使用 feature_columns.json 中的32列，不要把工况或BER当成模型输入。完整工况留出采用主资源中具备五类支持的1867条，其他实验也以各自splits为准。数组2048位置是同次采集内均匀选点，不是连续恢复符号。
+完整复现建议使用 Python 3.12，在独立环境中运行 `python -m pip install -r requirements.txt`。指定的 NumPy 和 SciPy 版本要求 Python 3.12 或更高。macOS 下 LightGBM 还需要 OpenMP 运行库（如 libomp）。
+
+在仓库根目录运行 `python scripts/quick_start.py`，按任务核对标签、测试成员、折号、配置组和合并指标。重训及重建张量的命令见[英文说明](README.md#quick-start)。`python scripts/plot_results.py` 将图保存到 `reproduction/reruns/figures/`，两种 Normal 分列的频谱图见[专用绘图命令](data_dictionary/normal_references.md)。
+
+主集完整工况留出使用具备五类支持的 1,867 条记录。数组中的 2,048 个位置是同次采集内的均匀选点，并非连续恢复的符号。
+
+## 许可
+
+[数据集许可](LICENSE)为 CC BY 4.0。`src/` 和 `scripts/` 尚未单独指定软件许可，软件复用授权请联系维护者。

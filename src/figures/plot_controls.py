@@ -8,7 +8,7 @@ HERE=Path(__file__).resolve().parent
 if (HERE/'public_package').exists():
     root=HERE/'public_package';dest=HERE/'figures'
 else:
-    root=HERE.parents[1];dest=root/'figures/supplementary'
+    root=HERE.parents[1];dest=root/'reproduction/reruns/figures/supplementary'
 dest.mkdir(parents=True,exist_ok=True)
 m=pd.read_csv(root/'metrics/summary.csv');m=m[m.fold.astype(str).eq('pooled')].set_index('experiment')
 plt.rcParams.update({'font.family':'serif','font.serif':['Times New Roman','DejaVu Serif'],'font.size':11,'axes.labelsize':11,'axes.titlesize':11,'xtick.direction':'in','ytick.direction':'in','xtick.top':True,'ytick.right':True,'pdf.fonttype':42})

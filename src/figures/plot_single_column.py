@@ -17,7 +17,7 @@ if (R / 'public_package').exists():
     F = R / 'figures'
 else:
     D = R.parents[1]
-    F = D / 'reproduction/figures'
+    F = D / 'reproduction/reruns/figures'
 F.mkdir(parents=True, exist_ok=True)
 M = pd.read_csv(D / 'metrics/summary.csv')
 CO = ['full', 'low_ber']

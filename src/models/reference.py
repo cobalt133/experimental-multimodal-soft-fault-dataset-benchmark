@@ -1,4 +1,4 @@
-"""Portable derived-data reproduction. Copied into the staged public package."""
+"""Refit from capture labels and fixed splits, or verify published predictions."""
 from pathlib import Path
 import argparse,json
 import numpy as np
@@ -28,18 +28,46 @@ def scores(p):
     if set(p.y_true)=={'normal','fault'}:out['fault_f1']=f1_score(p.y_true,p.y_pred,pos_label='fault')
     return out
 
+def task_labels(meta, experiment):
+    labels = meta['diagnosis_label'].copy()
+    if labels.isna().any() or not labels.index.is_unique:
+        raise ValueError('Expected one diagnosis label per capture')
+    if experiment.startswith('binary_'):
+        return labels.where(labels.eq('normal'), 'fault')
+    if experiment == 'sensitivity_70_normal':
+        return labels.mask(labels.eq('wss_bandwidth') & meta.wss_bandwidth_ghz.eq(70), 'normal')
+    return labels
+
+def fixed_members(meta, cohort, experiment):
+    path = ROOT / 'splits' / cohort / experiment / 'members.csv'
+    m = pd.read_csv(path, dtype={'fold': str})
+    if (m.empty or m.isna().any().any() or not m.partition.isin(['train', 'test']).all()
+            or m.duplicated(['fold', 'sample_id']).any()
+            or m.loc[m.partition.eq('test'), 'sample_id'].duplicated().any()):
+        raise ValueError(f'Invalid fold membership: {path}')
+    groups = m.sample_id.map(meta.g_config)
+    if groups.isna().any() or (experiment != 'sensitivity_70_normal' and not groups.eq(m.g_config).all()):
+        raise ValueError(f'Invalid capture or configuration: {path}')
+    for fold, rows in m.groupby('fold', sort=False):
+        tr, te = rows.partition.eq('train'), rows.partition.eq('test')
+        if not tr.any() or not te.any():
+            raise ValueError(f'Empty partition in fold {fold}: {path}')
+        if experiment != 'capture_random_lightgbm':
+            # The sensitivity analysis merges groups. Check both ID schemes.
+            for ids in (rows.g_config, groups.loc[rows.index]):
+                if set(ids[tr]).intersection(ids[te]):
+                    raise ValueError(f'Configuration overlap in fold {fold}: {path}')
+    return m
+
 def run(cohort,experiment,name='lightgbm'):
     frame=pd.read_csv(ROOT/'data'/('structured_features_3355.csv' if cohort=='full' else 'structured_features_2224_low_ber.csv')).set_index('sample_id')
     meta=pd.read_csv(ROOT/'data_dictionary/capture_index.csv').set_index('sample_id')
-    expected=pd.read_csv(ROOT/'predictions'/cohort/experiment/'predictions.csv')
-    members=pd.read_csv(ROOT/'splits'/cohort/experiment/'members.csv',dtype={'fold':str})
+    meta=meta.loc[frame.index]
+    if not frame.index.is_unique or not frame.diagnosis_label.eq(meta.diagnosis_label).all():
+        raise ValueError('Feature table and capture index disagree')
+    frame['target']=task_labels(meta,experiment)
+    members=fixed_members(meta,cohort,experiment)
     features=json.loads((ROOT/'data_dictionary/feature_columns.json').read_text())
-    # Exact membership replay; never regenerate or optimize the split.
-    labels=expected.set_index('sample_id').y_true
-    if not labels.index.is_unique:raise ValueError('Replay requires one held-out prediction per capture.')
-    frame['target']=frame.diagnosis_label
-    if set(labels).issubset({'normal','fault'}):frame['target']=np.where(frame.diagnosis_label.eq('normal'),'normal','fault')
-    frame.loc[labels.index,'target']=labels
     if experiment.endswith('metadata_control'):
         x=meta.reindex(frame.index)[['distance_km','modulation','launch_power_dbm']].copy()
         x['modulation']=x.modulation.map({'QPSK':0,'16QAM':1,'64QAM':2})
@@ -62,9 +90,7 @@ def run(cohort,experiment,name='lightgbm'):
     records=[]
     for fold,m in members.groupby('fold',sort=False):
         tr=m.loc[m.partition.eq('train'),'sample_id'];te=m.loc[m.partition.eq('test'),'sample_id']
-        if 'random' not in experiment and set(meta.loc[tr].g_config)&set(meta.loc[te].g_config):raise ValueError('Configuration leakage')
         y=frame.loc[tr,'target']
-        if y.isna().any():raise ValueError('Missing training target; this experiment needs a task-specific target table.')
         if arrays is not None:
             from sklearn.decomposition import PCA
             xt=arrays[[lookup[s] for s in tr]].reshape(len(tr),-1)
@@ -86,9 +112,23 @@ def run(cohort,experiment,name='lightgbm'):
 
 def verify():
     rows=[]
-    for f in sorted((ROOT/'predictions').glob('*/*/predictions.csv')):
-        p=pd.read_csv(f);r=scores(p);r['experiment']=str(f.relative_to(ROOT/'predictions').parent)
-        if not p.sample_id.is_unique:raise ValueError(f'Duplicate OOF ids: {f}')
+    index=pd.read_csv(ROOT/'data_dictionary/capture_index.csv').set_index('sample_id')
+    splits=sorted((ROOT/'splits').glob('*/*/members.csv'))
+    if not splits:raise ValueError('No fixed splits found')
+    for split in splits:
+        cohort, experiment = split.parent.relative_to(ROOT/'splits').parts
+        meta = index.loc[index.low_ber] if cohort == 'low_ber' else index
+        labels = task_labels(meta, experiment)
+        members = fixed_members(meta, cohort, experiment)
+        f = ROOT / 'predictions' / cohort / experiment / 'predictions.csv'
+        p = pd.read_csv(f, dtype={'fold': str})
+        keys = ['sample_id', 'fold', 'g_config']
+        test = members.loc[members.partition.eq('test'), keys]
+        if not p.sample_id.is_unique or set(map(tuple, p[keys].values)) != set(map(tuple, test.values)):
+            raise ValueError(f'Prediction rows do not match test membership: {f}')
+        if not p.y_true.eq(p.sample_id.map(labels)).all():
+            raise ValueError(f'True labels do not match the capture index and task: {f}')
+        r=scores(p);r['experiment']=str(f.relative_to(ROOT/'predictions').parent)
         metric=ROOT/'metrics'/f.relative_to(ROOT/'predictions').parent/'metrics.csv'
         if metric.exists():
             m=pd.read_csv(metric);m=m[m.fold.astype(str).eq('pooled')].iloc[0]
@@ -97,7 +137,9 @@ def verify():
                     if not np.isclose(value,m[key],rtol=0,atol=1e-10):
                         raise ValueError(f'Saved metric mismatch: {f.relative_to(ROOT)} / {key}')
         rows.append(r)
-    out=ROOT/'reproduction/verification_metrics.csv';pd.DataFrame(rows).to_csv(out,index=False)
+    out=ROOT/'reproduction/reruns/verification_metrics.csv'
+    out.parent.mkdir(parents=True,exist_ok=True)
+    pd.DataFrame(rows).to_csv(out,index=False)
     print(f'Verified {len(rows)} saved prediction sets; no model fitting.');return rows
 
 if __name__=='__main__':

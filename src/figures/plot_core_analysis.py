@@ -10,7 +10,7 @@ from matplotlib.lines import Line2D
 
 ROOT=Path(__file__).resolve().parents[2]
 parser=argparse.ArgumentParser()
-parser.add_argument('--output-dir',type=Path,default=ROOT/'figures/main')
+parser.add_argument('--output-dir',type=Path,default=ROOT/'reproduction/reruns/figures')
 args=parser.parse_args();OUT=args.output_dir;OUT.mkdir(parents=True,exist_ok=True)
 plt.rcParams.update({'font.family':'serif','font.serif':['Times New Roman','DejaVu Serif'],
     'font.size':9.2,'axes.labelsize':9.2,'axes.titlesize':9.6,'xtick.labelsize':8.8,
@@ -50,7 +50,7 @@ for ax,(names,labels,title) in zip(axs,groups):
 fig.legend(handles=handles,loc='upper center',bbox_to_anchor=(.62,1.015),ncol=2)
 fig.subplots_adjust(left=.345,right=.87,top=.88,bottom=.10,hspace=.65)
 save(fig,'signal_ablation_summary')
-pd.DataFrame(inputs).to_csv(ROOT/'metrics/core_control_figure_inputs.csv',index=False)
+pd.DataFrame(inputs).to_csv(OUT/'core_control_figure_inputs.csv',index=False)
 
 data=pd.read_csv(ROOT/'metrics/magnitude_matched.csv')
 fig,axs=plt.subplots(3,4,figsize=(7.25,5.45),sharey='row')
