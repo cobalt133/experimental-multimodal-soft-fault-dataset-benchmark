@@ -1,5 +1,7 @@
 # Experimental multimodal soft-fault dataset benchmark
 
+[Figure and table index](#figure-and-table-index) · [中文说明](README_zh.md)
+
 Start with `data/structured_features_3355.csv` (3355 captures, five diagnosis labels, 32 explicit model inputs). `structured_features_2224_low_ber.csv` is the capture-level low-BER subset. Do not infer model inputs by selecting all numeric metadata columns.
 
 The Normal class includes 682 captures with the wavelength-selective switch fully open and 120 with a centered 75 GHz passband. See [Normal references](data_dictionary/normal_references.md) for the two settings and their matched comparisons.
@@ -53,6 +55,50 @@ Replay outputs are written to `reproduction/reruns/` and never overwrite the sav
 `amp_seq` stores intensity. Tensor concatenation: `python scripts/rebuild_tensor_shard.py`. Read `data_dictionary/qot_definition.md` before using BER membership.
 
 The plotting command writes to `reproduction/reruns/figures/`. For the spectrum plot separating the two Normal references, follow the [dedicated instructions](data_dictionary/normal_references.md).
+
+## Figure and table index
+
+Click a figure number for the PDF used in the paper. For the numerical results, open [metrics/summary.csv](metrics/summary.csv). Each experiment starts with `full/` or `low_ber/`. Use `fold = pooled` for an overall score and individual rows for held-out conditions. The same experiment path identifies its [splits](splits) and [predictions](predictions).
+
+Run the [quick start](#quick-start) plotting command for the benchmark plots. Run `python src/figures/plot_signal_portraits.py` separately for Figs. 2, 3 and 5. Outputs go to `reproduction/reruns/figures/`. The functions linked in Figs. 4, 6, 7, 9 and 11 redraw the underlying results; filenames and layouts can differ from the PDFs.
+
+| PDF | Content | Data or experiment | Code |
+|---|---|---|---|
+| [Fig. 1](figures/main/platform_updated.pdf) | Platform and measurement workflow | [Labels](data_dictionary/labels.csv) · [arrays](data_dictionary/array_schema.json) | Schematic; use the linked PDF. |
+| [Fig. 2](figures/main/representative_modalities.pdf) | I/Q, intensity and spectra | [Tensors](data/tensors) · 16QAM, 640 km, 1 dBm | [plot_signal_portraits.py](src/figures/plot_signal_portraits.py) |
+| [Fig. 3](figures/main/09_feature_distributions.pdf) | Feature distributions | [3,355 feature rows](data/structured_features_3355.csv) | [plot_signal_portraits.py](src/figures/plot_signal_portraits.py) |
+| [Fig. 4](figures/main/feature_label_correlations.pdf) | Feature–label correlations | [32 inputs](data_dictionary/feature_columns.json) · `diagnosis_label` | [`coverage_features()`](src/figures/plot_results.py) |
+| [Fig. 5](figures/main/psd_class_curves.pdf) | Spectra by reference and fault | [10 cells](data_dictionary/normal_references.md) · [GHz axis](data_dictionary/psd_frequency_axis.csv) | [plot_reference_spectra.py](src/figures/plot_reference_spectra.py) |
+| [Fig. 6](figures/main/qot_ber_overview.pdf) | BER by setting | [QoT](data/qot_annotations_3355.csv) · `dsp_valid` · `ber_mean` | [`ber()`](src/figures/plot_results.py) |
+| [Fig. 7](figures/main/constellation_all_17_compact.pdf) | 17 constellations | [Panel metadata](data/representative_constellations.json) · [coordinates](data/representative_constellations.npz) | [`constellations()`](src/figures/plot_results.py) |
+| [Fig. 8](figures/main/01_baselines.pdf) | Four classifiers | `baseline_*` · `pooled` | [plot_single_column.py](src/figures/plot_single_column.py) |
+| [Fig. 9](figures/main/02_confusions.pdf) | Confusion matrices | LightGBM: [primary](predictions/full/baseline_lightgbm/predictions.csv) · [low BER](predictions/low_ber/baseline_lightgbm/predictions.csv) | [`confusion()`](src/figures/plot_results.py) |
+| [Fig. 10](figures/main/representation_comparison.pdf) | Representations and fusion | `modality_*` · `baseline_logistic_regression` | [plot_single_column.py](src/figures/plot_single_column.py) |
+| [Fig. 11](figures/main/magnitude_comparison.pdf) | Five-class recall | [Recall](metrics/fiveclass_magnitude_recall.csv) · `mode = common_all_settings` | [`magnitudes()`](src/figures/plot_results.py) |
+| [Fig. 12](figures/main/binary_magnitude_comparison.pdf) | Binary detection by setting | [Matched settings](metrics/magnitude_matched.csv) | [plot_core_analysis.py](src/figures/plot_core_analysis.py) |
+| [Fig. 13](figures/main/exact_cell_holdout.pdf) | Complete-cell holdout | `holdout_exact_cell` · `fold != pooled` | [plot_single_column.py](src/figures/plot_single_column.py) |
+| [Fig. 14](figures/main/03_condition_transfer.pdf) | Transfer by held-out value | [14 rows](metrics/summary.csv) · `fold != pooled` | See the filter below. |
+| [Fig. 15](figures/main/signal_ablation_summary.pdf) | Signal controls and spectral ablation | [Plot inputs](metrics/core_control_figure_inputs.csv) · `pairwise_distance_*` | [plot_core_analysis.py](src/figures/plot_core_analysis.py) |
+
+| Table | Source and selection | Values |
+|---|---|---|
+| 1. Class counts | Group the [capture index](data_dictionary/capture_index.csv) by `diagnosis_label`. | Count records, true and false `dsp_valid` flags, and true `low_ber` flags. |
+| 2. Five-class errors | [Summary](metrics/summary.csv), `baseline_*` | `normal_false_alarm`, `fault_missed_detection` |
+| 3. Binary detection | [Summary](metrics/summary.csv), `binary_*` · [scores](predictions/binary_fault_scores.csv) | `fault_f1` and both error rates in Table 2 |
+| 4. Evaluation protocols | [Summary](metrics/summary.csv), `full/` only: `baseline_lightgbm`, `common_support`, `holdout_exact_cell`, `holdout_lp_id`, `holdout_modulation`, `holdout_distance_km` | `n`, `groups`, `macro_f1` and both error rates |
+
+**Fig. 14.** The [transfer plot](src/figures/plot_results.py) pools the held-out values. For the 14 individual estimates and interval bounds in the paper, run this from the repository root:
+
+```python
+import pandas as pd
+
+m = pd.read_csv("metrics/summary.csv")
+tasks = ["holdout_lp_id", "holdout_modulation", "holdout_distance_km"]
+take = m.experiment.str.split("/").str[-1].isin(tasks) & m.fold.ne("pooled")
+print(m.loc[take, ["experiment", "fold", "macro_f1", "macro_f1_low", "macro_f1_high"]])
+```
+
+For Figs. 11–12, [verify the shared operating cells](src/evaluation/verify_severity_support.py). For the same-day power comparison, see the [training code](src/evaluation/reference_audit.py#L84-L94), [pooled result](metrics/reference/summary.json#L760-L775) (`same_day0all`) and [directional scores](metrics/reference/summary.json#L897-L901) (`directionsall`).
 
 ## License
 
